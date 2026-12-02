@@ -24,7 +24,7 @@ import com.beuwant.app.data.local.entity.XpTransaction
         UserProfile::class, Category::class, Schedule::class,
         Task::class, StudySession::class, XpTransaction::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -44,7 +44,10 @@ abstract class AppDatabase : RoomDatabase() {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "be_u_want.db",
-            ).addCallback(SeedCallback).build().also { instance = it }
+            )
+                .addMigrations(MIGRATION_1_2)
+                .addCallback(SeedCallback)
+                .build().also { instance = it }
         }
 
         /** Seeds the profile row and the six default categories on first creation. */

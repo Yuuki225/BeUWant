@@ -2,15 +2,19 @@ package com.beuwant.app.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.beuwant.app.R
 
-/**
- * Phase 1 uses the system font so the project compiles with no binary assets.
- * Phase 2 swaps this for Plus Jakarta Sans bundled in res/font (offline, no downloadable fonts).
- */
-val AppFontFamily: FontFamily = FontFamily.Default
+/** Plus Jakarta Sans (SIL OFL), bundled in res/font so it works fully offline. */
+val AppFontFamily = FontFamily(
+    Font(R.font.plusjakartasans_regular, FontWeight.Normal),
+    Font(R.font.plusjakartasans_medium, FontWeight.Medium),
+    Font(R.font.plusjakartasans_semibold, FontWeight.SemiBold),
+    Font(R.font.plusjakartasans_bold, FontWeight.Bold),
+)
 
 val AppTypography = Typography(
     headlineLarge = TextStyle(fontFamily = AppFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 36.sp),

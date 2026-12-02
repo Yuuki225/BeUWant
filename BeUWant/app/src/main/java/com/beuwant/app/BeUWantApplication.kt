@@ -1,8 +1,15 @@
 package com.beuwant.app
 
 import android.app.Application
-import com.beuwant.app.data.local.database.AppDatabase
+import com.beuwant.app.notifications.Notifier
 
 class BeUWantApplication : Application() {
-    val database: AppDatabase by lazy { AppDatabase.get(this) }
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        Notifier.createChannels(this)
+    }
 }

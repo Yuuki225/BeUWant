@@ -13,9 +13,6 @@ interface XpTransactionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(transaction: XpTransaction): Long
 
-    @Query("SELECT * FROM xp_transactions ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<XpTransaction>>
-
-    @Query("SELECT COALESCE(SUM(xpAmount), 0) FROM xp_transactions")
-    suspend fun totalXp(): Int
+    @Query("SELECT * FROM xp_transactions ORDER BY id DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<XpTransaction>>
 }

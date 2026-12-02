@@ -1,5 +1,6 @@
 package com.beuwant.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -9,8 +10,12 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * taskId  : optional link so a user can plan WHEN to work on a task (spec section 6C).
- * seriesId: groups the concrete rows generated for a recurring schedule.
+ * Recurring schedules are materialised as one row per occurrence, grouped by [seriesId],
+ * so every occurrence has its own completion status. The unique (seriesId, date) index
+ * guarantees an occurrence can never be generated twice.
+ *
+ * recurrenceDays : bitmask, bit0 = Monday ... bit6 = Sunday (used when recurrenceType == DAYS).
+ * reminderMinutes: minutes before start; -1 means no reminder.
  */
 @Entity(
     tableName = "schedules",
@@ -28,7 +33,13 @@ import java.time.LocalTime
             onDelete = ForeignKey.SET_NULL,
         ),
     ],
-    indices = [Index("categoryId"), Index("taskId"), Index("date"), Index("seriesId")],
+    indices = [
+        Index("categoryId"),
+        Index("taskId"),
+        Index("date"),
+        Index("seriesId"),
+        Index(value = ["seriesId", "date"], unique = true),
+    ],
 )
 data class Schedule(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -43,4 +54,6 @@ data class Schedule(
     val recurrenceType: RecurrenceType = RecurrenceType.NONE,
     val seriesId: String? = null,
     val createdAt: LocalDateTime = LocalDateTime.now(),
+    @ColumnInfo(defaultValue = "0") val recurrenceDays: Int = 0,
+    @ColumnInfo(defaultValue = "-1") val reminderMinutes: Int = -1,
 )
