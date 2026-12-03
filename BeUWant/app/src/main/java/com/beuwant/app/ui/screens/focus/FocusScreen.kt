@@ -1,5 +1,8 @@
 package com.beuwant.app.ui.screens.focus
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -143,6 +146,11 @@ fun FocusScreen() {
 @Composable
 private fun TimerDial(remainingMillis: Long, totalMillis: Long, isBreak: Boolean, paused: Boolean) {
     val fraction = if (totalMillis <= 0L) 1f else (remainingMillis.toFloat() / totalMillis).coerceIn(0f, 1f)
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "focus-timer-progress",
+    )
     val seconds = ((remainingMillis + 999L) / 1000L).toInt()
     val label = "%02d:%02d".format(seconds / 60, seconds % 60)
     val track = SoftTeal
@@ -153,7 +161,7 @@ private fun TimerDial(remainingMillis: Long, totalMillis: Long, isBreak: Boolean
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            drawArc(progress, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(progress, -90f, 360f * animatedFraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 56.sp))
