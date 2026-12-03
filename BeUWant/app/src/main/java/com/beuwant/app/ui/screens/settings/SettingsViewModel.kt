@@ -26,7 +26,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun setName(value: String) { name = value.take(24) }
+    fun updateName(value: String) { name = value.take(24) }
 
     fun adjust(focus: Int = 0, short: Int = 0, long: Int = 0) {
         val next = FocusConfig(
