@@ -11,6 +11,7 @@ import com.beuwant.app.data.local.entity.Task
 import com.beuwant.app.data.local.entity.TaskPriority
 import com.beuwant.app.data.local.entity.TaskStatus
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -35,6 +36,8 @@ class TaskFormViewModel(private val c: AppContainer, private val id: Long) : Vie
         private set
     var loading by mutableStateOf(id > 0)
         private set
+    var saving by mutableStateOf(false)
+        private set
 
     val isEdit = id > 0
     private var original: Task? = null
@@ -44,61 +47,134 @@ class TaskFormViewModel(private val c: AppContainer, private val id: Long) : Vie
 
     init {
         viewModelScope.launch {
-            if (id > 0) {
-                val t = c.tasks.get(id)
-                if (t == null) { finished = true; return@launch }
-                original = t
-                form = TaskForm(t.title, t.description, t.categoryId, t.priority, t.status, t.deadline)
+            try {
+                if (id > 0) {
+                    val task = c.tasks.get(id)
+                    if (task == null) {
+                        finished = true
+                        return@launch
+                    }
+                    original = task
+                    form = TaskForm(
+                        title = task.title,
+                        description = task.description,
+                        categoryId = task.categoryId,
+                        priority = task.priority,
+                        status = task.status,
+                        deadline = task.deadline,
+                    )
+                } else {
+                    // Read the current Room value, not the StateFlow's temporary empty initial value.
+                    val availableCategories = c.categories.categories.first()
+                    form = form.copy(categoryId = availableCategories.firstOrNull()?.id)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                error = "Could not load task data. Please try again."
+            } finally {
                 loading = false
-            } else {
-                form = form.copy(categoryId = c.categories.categories.first().firstOrNull()?.id)
             }
         }
     }
 
-    fun update(block: TaskForm.() -> TaskForm) { form = form.block(); error = null }
+    fun update(block: TaskForm.() -> TaskForm) {
+        if (saving || finished) return
+        form = form.block()
+        error = null
+    }
 
     fun addCategory(name: String, colorHex: String) {
-        if (name.isBlank()) return
-        viewModelScope.launch { form = form.copy(categoryId = c.categories.addCustom(name, colorHex)) }
+        if (name.isBlank() || saving || finished) return
+        viewModelScope.launch {
+            try {
+                val newCategoryId = c.categories.addCustom(name, colorHex)
+                form = form.copy(categoryId = newCategoryId)
+                error = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                error = "Could not add category. Please try again."
+            }
+        }
     }
 
     fun save() {
-        val f = form
-        val categoryId = f.categoryId
-        if (f.title.isBlank()) { error = "Please enter a title."; return }
-        if (categoryId == null) { error = "Pick a category."; return }
+        if (saving || finished || loading) return
+
+        val snapshot = form
+        val categoryId = snapshot.categoryId
+        val title = snapshot.title.trim()
+
+        if (title.isBlank()) {
+            error = "Please enter a title."
+            return
+        }
+        if (categoryId == null) {
+            error = "Pick a category."
+            return
+        }
+
+        saving = true
+        error = null
         viewModelScope.launch {
-            runCatching {
+            try {
                 val base = original
                 if (base == null) {
                     c.tasks.create(
                         Task(
-                            title = f.title.trim(), description = f.description.trim(), categoryId = categoryId,
-                            deadline = f.deadline, priority = f.priority, status = TaskStatus.TODO,
+                            title = title,
+                            description = snapshot.description.trim(),
+                            categoryId = categoryId,
+                            deadline = snapshot.deadline,
+                            priority = snapshot.priority,
+                            status = TaskStatus.TODO,
                         ),
                     )
                 } else {
-                    c.tasks.update(
-                        base.copy(
-                            title = f.title.trim(), description = f.description.trim(), categoryId = categoryId,
-                            deadline = f.deadline, priority = f.priority,
-                        ),
+                    // Reuse the same fully updated entity for both writes. This prevents a
+                    // status change from overwriting edited description/category/deadline.
+                    val updatedTask = base.copy(
+                        title = title,
+                        description = snapshot.description.trim(),
+                        categoryId = categoryId,
+                        deadline = snapshot.deadline,
+                        priority = snapshot.priority,
                     )
-                    // Status goes through the ledger-aware path so XP is granted exactly once.
-                    if (f.status != base.status) c.tasks.setStatus(base.copy(title = f.title.trim()), f.status)
+                    c.tasks.update(updatedTask)
+                    // Status changes use the ledger-aware path; ordinary edits never grant XP.
+                    if (snapshot.status != base.status) {
+                        c.tasks.setStatus(updatedTask, snapshot.status)
+                    }
                 }
-            }.onSuccess { finished = true }
-                .onFailure { error = "Could not save. Please try again." }
+                finished = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                error = "Could not save. Please try again."
+            } finally {
+                saving = false
+            }
         }
     }
 
     fun delete() {
-        val t = original ?: return
+        if (saving || finished || !isEdit) return
+        val task = original ?: return
+
+        saving = true
+        error = null
         viewModelScope.launch {
-            runCatching { c.tasks.delete(t) }
-                .onSuccess { finished = true }
-                .onFailure { error = "Could not delete. Please try again." }
+            try {
+                c.tasks.delete(task)
+                finished = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                error = "Could not delete. Please try again."
+            } finally {
+                saving = false
+            }
         }
     }
 }
