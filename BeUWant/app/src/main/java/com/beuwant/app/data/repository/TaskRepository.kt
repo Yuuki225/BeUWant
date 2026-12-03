@@ -22,16 +22,52 @@ class TaskRepository(
 
     suspend fun create(task: Task) { dao.insert(task) }
 
-    /** Editing never grants XP; status changes go through [setStatus]. */
+    /** Plain edits do not grant XP. */
     suspend fun update(task: Task) { dao.update(task) }
+
+    /**
+     * Persists edited fields and status as one transaction. A task earns XP only on a
+     * transition into DONE; editing an already completed task never awards XP again.
+     */
+    suspend fun updateWithStatus(task: Task, status: TaskStatus) {
+        val awards = db.withTransaction {
+            val wasDone = task.status == TaskStatus.DONE
+            val isDone = status == TaskStatus.DONE
+            val updated = task.copy(
+                status = status,
+                completedAt = when {
+                    !isDone -> null
+                    wasDone -> task.completedAt
+                    else -> LocalDateTime.now()
+                },
+            )
+            dao.update(updated)
+            if (isDone && !wasDone) {
+                listOf(gamification.awardInTx(XpActivityType.TASK, task.id))
+            } else {
+                emptyList()
+            }
+        }
+        gamification.publish(awards)
+    }
 
     suspend fun delete(task: Task) = dao.delete(task)
 
     suspend fun setStatus(task: Task, status: TaskStatus) {
         val awards = db.withTransaction {
-            val done = status == TaskStatus.DONE
-            dao.update(task.copy(status = status, completedAt = if (done) LocalDateTime.now() else null))
-            if (done) listOf(gamification.awardInTx(XpActivityType.TASK, task.id)) else emptyList()
+            val wasDone = task.status == TaskStatus.DONE
+            val isDone = status == TaskStatus.DONE
+            dao.update(
+                task.copy(
+                    status = status,
+                    completedAt = when {
+                        !isDone -> null
+                        wasDone -> task.completedAt
+                        else -> LocalDateTime.now()
+                    },
+                ),
+            )
+            if (isDone && !wasDone) listOf(gamification.awardInTx(XpActivityType.TASK, task.id)) else emptyList()
         }
         gamification.publish(awards)
     }
