@@ -141,11 +141,9 @@ class TaskFormViewModel(private val c: AppContainer, private val id: Long) : Vie
                         deadline = snapshot.deadline,
                         priority = snapshot.priority,
                     )
-                    c.tasks.update(updatedTask)
-                    // Status changes use the ledger-aware path; ordinary edits never grant XP.
-                    if (snapshot.status != base.status) {
-                        c.tasks.setStatus(updatedTask, snapshot.status)
-                    }
+                    // Save edited fields and status atomically; XP is awarded only on a
+                    // transition into DONE and never for a plain edit.
+                    c.tasks.updateWithStatus(updatedTask, snapshot.status)
                 }
                 finished = true
             } catch (cancelled: CancellationException) {
