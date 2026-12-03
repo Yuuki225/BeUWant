@@ -83,9 +83,19 @@ fun TaskFormScreen(id: Long, onBack: () -> Unit, onPlan: (Long) -> Unit) {
 
         Button(
             onClick = vm::save,
+            enabled = !vm.saving && !vm.loading,
             modifier = Modifier.fillMaxWidth().padding(ScreenPadding).height(52.dp),
             shape = RoundedCornerShape(16.dp),
-        ) { Text(if (vm.isEdit) "Save changes" else "Create task", style = MaterialTheme.typography.titleMedium) }
+        ) {
+            Text(
+                when {
+                    vm.saving -> "Saving..."
+                    vm.isEdit -> "Save changes"
+                    else -> "Create task"
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
     }
 
     if (confirmDelete) {
