@@ -28,7 +28,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             AppCard {
                 Text("Profile", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
-                AppTextField(vm.name, vm::setName, "Your name")
+                AppTextField(vm.name, vm::updateName, "Your name")
                 TextButton(onClick = vm::saveName, modifier = Modifier.align(Alignment.End)) { Text("Save name") }
             }
 
