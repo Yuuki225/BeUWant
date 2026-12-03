@@ -1,5 +1,8 @@
 package com.beuwant.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -16,6 +19,7 @@ import com.beuwant.app.ui.theme.PrimaryTeal
 import com.beuwant.app.ui.theme.SecondaryTangerine
 import com.beuwant.app.ui.theme.SoftBlue
 import com.beuwant.app.ui.theme.SoftOrange
+import com.beuwant.app.ui.theme.SoftTeal
 import com.beuwant.app.ui.theme.SoftYellow
 import com.beuwant.app.ui.theme.TextPrimary
 import com.beuwant.app.util.hm
@@ -33,10 +37,12 @@ fun ScheduleItemCard(
     val s = row.schedule
     val accent = rememberHexColor(row.categoryColor)
     val done = s.status == ScheduleStatus.COMPLETED
+    val targetColor = if (done) SoftTeal else if (highlight) MaterialTheme.colorScheme.primaryContainer else rememberSoftTint(accent)
+    val cardColor by animateColorAsState(targetColor, tween(220), label = "schedule-card-color")
     AppCard(
-        modifier = modifier,
+        modifier = modifier.animateContentSize(tween(180)),
         onClick = onClick,
-        containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer else rememberSoftTint(accent),
+        containerColor = cardColor,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -87,7 +93,12 @@ fun TaskItemCard(
     val t = row.task
     val done = t.status == TaskStatus.DONE
     val overdue = !done && t.deadline != null && t.deadline.isBefore(today)
-    AppCard(modifier = modifier, onClick = onClick) {
+    val cardColor by animateColorAsState(
+        if (done) SoftTeal else MaterialTheme.colorScheme.surface,
+        tween(220),
+        label = "task-card-color",
+    )
+    AppCard(modifier = modifier.animateContentSize(tween(180)), onClick = onClick, containerColor = cardColor) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
                 checked = done,
