@@ -71,26 +71,37 @@ fun HomeScreen(
             val total = state.schedules.size
             val fraction = if (total == 0) 0f else state.doneCount.toFloat() / total
             AppCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
-                Text("Today's progress", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.headlineLarge, color = PrimaryTeal)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        if (total == 0) "No activities planned" else "${state.doneCount} of $total activities done",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                        ProgressRing(
+                            progress = fraction,
+                            modifier = Modifier.fillMaxSize(),
+                            strokeWidth = 8.dp,
+                        )
+                        Text(
+                            "${(fraction * 100).toInt()}%",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PrimaryTeal,
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Today's progress", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (total == 0) "No activities planned" else "${state.doneCount} of $total activities done",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            when {
+                                total == 0 -> "Start with one small plan."
+                                fraction >= 1f -> "Everything planned is complete!"
+                                else -> "A little progress adds up."
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = PrimaryTeal,
+                        )
+                    }
                 }
-                Spacer(Modifier.height(12.dp))
-                LinearProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth().height(10.dp),
-                    color = PrimaryTeal,
-                    trackColor = MaterialTheme.colorScheme.surface,
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                )
             }
         }
 
